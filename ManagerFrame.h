@@ -21,11 +21,12 @@ public:
 	~ManagerFrame();
 private:
 	// Dynamic Elements
-	wxEditableListBox* elbPlugins;
+	wxEditableListBox* elbProjects;
 	wxTextCtrl* txtServerDir;
 	wxTextCtrl* txtServerExePath;
 	wxTextCtrl* txtPluginsDir;
 	wxTextCtrl* txtProjDir;
+	wxStaticText* lblCurProject;
 	wxStaticText* lblServerStatus;
 	wxStaticText* lblBuildStatus;
 

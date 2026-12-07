@@ -10,18 +10,30 @@ ManagerFrame::ManagerFrame() : wxFrame(nullptr, wxID_ANY,
 	wxPanel* pnlMain = new wxPanel(this);
 	wxBoxSizer* szrMain = new wxBoxSizer(wxHORIZONTAL);
 
-	// Left panel (select plugins)
+	// Left panel (select project)
 	wxPanel* pnlLeft = new wxPanel(pnlMain);
 	wxBoxSizer* szrLeft = new wxBoxSizer(wxVERTICAL);
-
-	wxBoxSizer* szrProjDir = MakeBrowseControl(pnlLeft, txtProjDir, &ManagerFrame::OnSetProjDir, "Plugin Folder:", TXT_PROJ_PLACEHOLDER);
-	wxButton* btnProjDirOpen = new wxButton(pnlLeft, wxID_ANY, "Project Folder");
 	
-	elbPlugins = new wxEditableListBox(pnlLeft, wxID_ANY, "Plugins");
+	wxBoxSizer* szrProjText = new wxBoxSizer(wxHORIZONTAL);
+	wxStaticText* lblCurProject_0 = new wxStaticText(pnlLeft, wxID_ANY, "Selected Project: ");
+	lblCurProject = new wxStaticText(pnlLeft, wxID_ANY, TXT_PROJ_TXT_PLACEHOLDER);
+	szrProjText->Add(lblCurProject_0, 0, wxALL);
+	szrProjText->Add(lblCurProject, 1, wxEXPAND);
 
+	wxBoxSizer* szrProjDir = MakeBrowseControl(pnlLeft, txtProjDir, &ManagerFrame::OnSetProjDir, "Project Folder:", TXT_PROJ_DIR_PLACEHOLDER);
+	wxBoxSizer* szrProjBtns = new wxBoxSizer(wxHORIZONTAL);
+	wxButton* btnProjDirOpen = new wxButton(pnlLeft, wxID_ANY, "Project Folder");
+	wxButton* btnOpenProj = new wxButton(pnlLeft, wxID_ANY, "Open Solution");
+	
+	szrProjBtns->Add(btnProjDirOpen, 1, wxEXPAND);
+	szrProjBtns->Add(btnOpenProj, 1, wxEXPAND);
+
+	elbProjects = new wxEditableListBox(pnlLeft, wxID_ANY, "Projects");
+
+	szrLeft->Add(szrProjText, 0, wxALL | wxEXPAND, 5);
 	szrLeft->Add(szrProjDir, 0, wxALL | wxEXPAND, 5);
-	szrLeft->Add(btnProjDirOpen, 0, wxALL | wxEXPAND, 5);
-	szrLeft->Add(elbPlugins, 1, wxALL | wxEXPAND, 5);
+	szrLeft->Add(szrProjBtns, 0, wxALL | wxEXPAND, 5);
+	szrLeft->Add(elbProjects, 1, wxALL | wxEXPAND, 5);
 
 	pnlLeft->SetSizer(szrLeft);
 	szrMain->Add(pnlLeft, 1, wxEXPAND | wxALL, 5);
@@ -29,8 +41,8 @@ ManagerFrame::ManagerFrame() : wxFrame(nullptr, wxID_ANY,
 	// Right panel (btn controls)
 	wxPanel* pnlRight = new wxPanel(pnlMain);
 	wxBoxSizer* szrRight = new wxBoxSizer(wxVERTICAL);
-
-	wxButton* btnOpenProj = new wxButton(pnlRight, wxID_ANY, "Open Project");
+	
+	wxStaticBoxSizer* szrPluginControls = new wxStaticBoxSizer(wxVERTICAL, pnlRight, "Plugin Controls");
 	wxButton* btnBuildDLL = new wxButton(pnlRight, wxID_ANY, "Build Plugin");
 	wxButton* btnUpdateDLL = new wxButton(pnlRight, wxID_ANY, "Update Plugin");
 	wxButton* btnPluginsDirOpen = new wxButton(pnlRight, wxID_ANY, "Open Plugins Folder");
@@ -39,38 +51,42 @@ ManagerFrame::ManagerFrame() : wxFrame(nullptr, wxID_ANY,
 	
 	wxStaticText* lblBuildStatus_0 = new wxStaticText(pnlRight, wxID_ANY, "Build Status:");
 	lblBuildStatus = new wxStaticText(pnlRight, wxID_ANY, STATUS_BUILD_NEVER);
+
 	wxStaticText* lblServerStatus_0 = new wxStaticText(pnlRight, wxID_ANY, "Server Status:");
 	lblServerStatus = new wxStaticText(pnlRight, wxID_ANY, STATUS_SRV_OFF);
 
+	wxStaticBoxSizer* szrServerControls = new wxStaticBoxSizer(wxVERTICAL, pnlRight, "Server Controls");
 	wxBoxSizer* szrServerDir = MakeBrowseControl(pnlRight, txtServerDir, &ManagerFrame::OnSetServerDir, "Server Folder:", TXT_SRV_PLACEHOLDER);
 	wxBoxSizer* szrServerExePath = MakeBrowseControl(pnlRight, txtServerExePath, &ManagerFrame::OnSetServerExePath, "Server Script:", TXT_EXE_PLACEHOLDER);
 
 	wxButton* btnServerDirOpen = new wxButton(pnlRight, wxID_ANY, "Open Server Folder");
 	
-	wxBoxSizer* szrServerControls = new wxBoxSizer(wxHORIZONTAL);
+	wxBoxSizer* szrServerButtons = new wxBoxSizer(wxHORIZONTAL);
 	wxButton* btnStart = new wxButton(pnlRight, wxID_ANY, "Start");
 	wxButton* btnStop = new wxButton(pnlRight, wxID_ANY, "Stop");
-	szrServerControls->Add(btnStart, 1, wxEXPAND);
-	szrServerControls->Add(btnStop, 1, wxEXPAND);
+	szrServerButtons->Add(btnStart, 1, wxEXPAND);
+	szrServerButtons->Add(btnStop, 1, wxEXPAND);
 
 	wxButton* btnRestart = new wxButton(pnlRight, wxID_ANY, "Restart");
 
-	szrRight->Add(btnOpenProj, 0, wxALL | wxEXPAND, 5);
-	szrRight->Add(btnBuildDLL, 0, wxALL | wxEXPAND, 5);
-	szrRight->Add(btnUpdateDLL, 0, wxALL | wxEXPAND, 5);
-	szrRight->Add(btnPluginsDirOpen, 0, wxALL | wxEXPAND, 5);
-	szrRight->Add(szrPluginsDir, 0, wxALL | wxEXPAND, 5);
+	szrPluginControls->Add(btnBuildDLL, 0, wxALL | wxEXPAND, 5);
+	szrPluginControls->Add(btnUpdateDLL, 0, wxALL | wxEXPAND, 5);
+	szrPluginControls->Add(btnPluginsDirOpen, 0, wxALL | wxEXPAND, 5);
+	szrPluginControls->Add(szrPluginsDir, 0, wxALL | wxEXPAND, 5);
+	szrPluginControls->Add(lblBuildStatus_0, 0, wxALL | wxEXPAND, 5);
+	szrPluginControls->Add(lblBuildStatus, 0, wxALL | wxEXPAND, 5);
 
-	szrRight->Add(lblBuildStatus_0, 0, wxALL | wxEXPAND, 5);
-	szrRight->Add(lblBuildStatus, 0, wxALL | wxEXPAND, 5);
-	szrRight->Add(lblServerStatus_0, 0, wxALL | wxEXPAND, 5);
-	szrRight->Add(lblServerStatus, 0, wxALL | wxEXPAND, 5);
+	szrRight->Add(szrPluginControls, 0, wxALL | wxEXPAND, 5);
 
-	szrRight->Add(szrServerDir, 0, wxALL | wxEXPAND, 5);
-	szrRight->Add(szrServerExePath, 0, wxALL | wxEXPAND, 5);
-	szrRight->Add(btnServerDirOpen, 0, wxALL | wxEXPAND, 5);
+	szrServerControls->Add(lblServerStatus_0, 0, wxALL | wxEXPAND, 5);
+	szrServerControls->Add(lblServerStatus, 0, wxALL | wxEXPAND, 5);
+	szrServerControls->Add(szrServerDir, 0, wxALL | wxEXPAND, 5);
+	szrServerControls->Add(szrServerExePath, 0, wxALL | wxEXPAND, 5);
+	szrServerControls->Add(btnServerDirOpen, 0, wxALL | wxEXPAND, 5);
+	szrServerControls->Add(szrServerButtons, 0, wxALL | wxEXPAND, 5);
+	szrServerControls->Add(btnRestart, 0, wxALL | wxEXPAND, 5);
+
 	szrRight->Add(szrServerControls, 0, wxALL | wxEXPAND, 5);
-	szrRight->Add(btnRestart, 0, wxALL | wxEXPAND, 5);
 
 	pnlRight->SetSizer(szrRight);
 	szrMain->Add(pnlRight, 1, wxEXPAND | wxALL, 5);
@@ -78,10 +94,10 @@ ManagerFrame::ManagerFrame() : wxFrame(nullptr, wxID_ANY,
 	pnlMain->SetSizer(szrMain);
 
 	// Bind Event Handlers
-	elbPlugins->Bind(wxEVT_LIST_ITEM_SELECTED, &ManagerFrame::OnPluginSelected, this);
-	elbPlugins->Bind(wxEVT_LIST_DELETE_ITEM, &ManagerFrame::OnPluginRemoved, this);
-	elbPlugins->Bind(wxEVT_LIST_INSERT_ITEM, &ManagerFrame::OnPluginAdded, this);
-	elbPlugins->Bind(wxEVT_LIST_END_LABEL_EDIT, &ManagerFrame::OnPluginRenamed, this);
+	elbProjects->Bind(wxEVT_LIST_ITEM_SELECTED, &ManagerFrame::OnPluginSelected, this);
+	elbProjects->Bind(wxEVT_LIST_DELETE_ITEM, &ManagerFrame::OnPluginRemoved, this);
+	elbProjects->Bind(wxEVT_LIST_INSERT_ITEM, &ManagerFrame::OnPluginAdded, this);
+	elbProjects->Bind(wxEVT_LIST_END_LABEL_EDIT, &ManagerFrame::OnPluginRenamed, this);
 
 	btnServerDirOpen->Bind(wxEVT_BUTTON, &ManagerFrame::OnOpenServerDir, this);
 	btnPluginsDirOpen->Bind(wxEVT_BUTTON, &ManagerFrame::OnOpenPluginsDir, this);
@@ -129,16 +145,19 @@ void ManagerFrame::OnPluginSelected(wxListEvent& ev) {
 
 		// User is adding a new plugin
 		if (selectedPlugin == wxEmptyString) {
-			txtProjDir->SetValue(TXT_PROJ_PLACEHOLDER);
+			lblCurProject->SetLabel(TXT_PROJ_TXT_PLACEHOLDER);
+			txtProjDir->SetValue(TXT_PROJ_DIR_PLACEHOLDER);
 			return;
 		}
 
 		projDir = plugins[selectedPlugin];
 		// Ensure that the projDir does not get set as an empty string
-		projDir = projDir == wxEmptyString? TXT_PROJ_PLACEHOLDER : projDir;
+		projDir = projDir == wxEmptyString? TXT_PROJ_DIR_PLACEHOLDER : projDir;
 
+
+		lblCurProject->SetLabel(selectedPlugin);
 		txtProjDir->SetValue(projDir);
-		txtProjDir->SetToolTip(projDir == TXT_PROJ_PLACEHOLDER? "" : projDir);
+		txtProjDir->SetToolTip(projDir == TXT_PROJ_DIR_PLACEHOLDER? "" : projDir);
 	});
 }
 
@@ -245,7 +264,7 @@ void ManagerFrame::OnOpenProjDir(wxCommandEvent& ev) {
 		return;
 	}
 
-	if (projDir.IsEmpty() || projDir == TXT_PROJ_PLACEHOLDER) {
+	if (projDir.IsEmpty() || projDir == TXT_PROJ_DIR_PLACEHOLDER) {
 		wxMessageBox("Selected plugin does not have a project directory set!");
 		return;
 	}
@@ -333,7 +352,7 @@ void ManagerFrame::OnOpenProject(wxCommandEvent& ev) {
 		return;
 	}
 
-	if (projDir.IsEmpty() || projDir == TXT_PROJ_PLACEHOLDER) {
+	if (projDir.IsEmpty() || projDir == TXT_PROJ_DIR_PLACEHOLDER) {
 		wxMessageBox("Selected plugin does not have a project folder set");
 		return;
 	}
@@ -354,7 +373,7 @@ void ManagerFrame::OnBuildDLL(wxCommandEvent& ev) {
 		return;
 	}
 
-	if (projDir.IsEmpty() || projDir == TXT_PROJ_PLACEHOLDER) {
+	if (projDir.IsEmpty() || projDir == TXT_PROJ_DIR_PLACEHOLDER) {
 		wxMessageBox("Selected plugin does not have a project folder set");
 		return;
 	}
@@ -383,7 +402,7 @@ void ManagerFrame::OnUpdateDLL(wxCommandEvent& ev) {
 		return;
 	}
 
-	if (projDir.IsEmpty() || projDir == TXT_PROJ_PLACEHOLDER) {
+	if (projDir.IsEmpty() || projDir == TXT_PROJ_DIR_PLACEHOLDER) {
 		wxMessageBox("Selected plugin does not have a project folder set");
 		return;
 	}
@@ -445,7 +464,7 @@ void ManagerFrame::LoadConfig() {
 	}
 
 	if (!pluginNames.IsEmpty()) 
-		elbPlugins->SetStrings(pluginNames);
+		elbProjects->SetStrings(pluginNames);
 
 	fi.close();
 }
@@ -496,7 +515,7 @@ wxStandardID ManagerFrame::GetFile(std::string title, wxString& path, wxTextCtrl
 wxString ManagerFrame::GetListItem(size_t index) {
 	wxArrayString items;
 
-	elbPlugins->GetStrings(items);
+	elbProjects->GetStrings(items);
 
 	if (items.IsEmpty() || index > items.GetCount()) return wxEmptyString;
 	
@@ -506,7 +525,7 @@ wxString ManagerFrame::GetListItem(size_t index) {
 wxString ManagerFrame::GetLastListItem() {
 	wxArrayString items;
 
-	elbPlugins->GetStrings(items);
+	elbProjects->GetStrings(items);
 
 	if (items.IsEmpty()) return wxEmptyString;
 
