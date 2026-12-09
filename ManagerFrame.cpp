@@ -150,7 +150,7 @@ void ManagerFrame::OnPluginSelected(wxListEvent& ev) {
 			return;
 		}
 
-		projDir = plugins[selectedPlugin];
+		projDir = plugins[selectedPlugin].directory;
 		// Ensure that the projDir does not get set as an empty string
 		projDir = projDir == wxEmptyString? TXT_PROJ_DIR_PLACEHOLDER : projDir;
 
@@ -158,6 +158,7 @@ void ManagerFrame::OnPluginSelected(wxListEvent& ev) {
 		lblCurProject->SetLabel(selectedPlugin);
 		txtProjDir->SetValue(projDir);
 		txtProjDir->SetToolTip(projDir == TXT_PROJ_DIR_PLACEHOLDER? "" : projDir);
+		lblBuildStatus->SetLabel(plugins[selectedPlugin].lastBuilt);
 	});
 }
 
@@ -191,7 +192,7 @@ void ManagerFrame::OnPluginRenamed(wxListEvent& ev) {
 		plugins[name];
 	} else {
 		plugins.erase(selectedPlugin);
-		plugins[name] = projDir;
+		plugins[name].directory = projDir;
 	}
 
 	selectedPlugin = name;
@@ -219,7 +220,7 @@ void ManagerFrame::OnSetProjDir(wxCommandEvent& ev) {
 	}
 
 	GetDir("Select Project Directory", projDir, txtProjDir);
-	plugins[selectedPlugin] = projDir;
+	plugins[selectedPlugin].directory = projDir;
 }
 
 void ManagerFrame::OnSetServerExePath(wxCommandEvent& ev) {
@@ -389,6 +390,7 @@ void ManagerFrame::OnBuildDLL(wxCommandEvent& ev) {
 
 	if (sysMan->BuildDLL(projDir, buildTime, errMsg)) {
 		lblBuildStatus->SetLabel(STATUS_BUILD_LAST + buildTime);
+		plugins[selectedPlugin].lastBuilt = STATUS_BUILD_LAST + buildTime;
 		wxMessageBox("Build completed");
 	} else {
 		lblBuildStatus->SetLabel(STATUS_ERR);
@@ -452,15 +454,14 @@ void ManagerFrame::LoadConfig() {
 	while (std::getline(fi, li)) {
 		if (li.empty()) continue;
 
-		size_t delimPos = li.find('|');
+		// Blank line
+		if (li.find('|') == std::string::npos) continue;
+
+		wxArrayString data = wxSplit(wxString(li), '|');
 		
-		if (delimPos == std::string::npos) continue;
-
-		wxString name = wxString(li.substr(0, delimPos));
-		wxString dir = wxString(li.substr(delimPos + 1));
-
-		plugins[name] = dir;
-		pluginNames.Add(name);
+		plugins[data.Item(0)].directory = data.Item(1);
+		plugins[data.Item(0)].lastBuilt = data.Item(2);
+		pluginNames.Add(data.Item(0));
 	}
 
 	if (!pluginNames.IsEmpty()) 
@@ -478,7 +479,7 @@ void ManagerFrame::SaveConfig() {
 
 	for (const auto& plugin : plugins) {
 		// delimeter may not work cross-platform
-		fo << plugin.first.ToStdString() << "|" << plugin.second.ToStdString() << "\n";
+		fo << plugin.first.ToStdString() << "|" << plugin.second.directory.ToStdString() << "|" << plugin.second.lastBuilt.ToStdString() << "\n";
 	}
 
 	fo.close();

@@ -14,6 +14,11 @@
 #include <filesystem>
 #include <fstream>
 
+struct ListData {
+	wxString directory;
+	wxString lastBuilt = STATUS_BUILD_NEVER;
+};
+
 class ManagerFrame : public wxFrame {
 public:
 	ManagerFrame();
@@ -38,7 +43,7 @@ private:
 	wxString projDir;
 
 	// Plugin map
-	std::unordered_map<wxString, wxString> plugins;
+	std::unordered_map<wxString, ListData> plugins;
 
 	// Server operations
 	SystemManager* sysMan;
