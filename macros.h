@@ -2,7 +2,7 @@
 #define MACROS_H
 
 // proj vers (X.X.X)
-#define PRJ_VERS "0.1.0"
+#define PRJ_VERS "1.0.0"
 
 #define TXT_PROJ_DIR_PLACEHOLDER	"Project folder not selected"
 #define TXT_PROJ_TXT_PLACEHOLDER	"Project not selected"
