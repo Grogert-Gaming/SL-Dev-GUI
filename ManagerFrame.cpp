@@ -1,7 +1,7 @@
 #include "ManagerFrame.h"
 
 ManagerFrame::ManagerFrame() : wxFrame(nullptr, wxID_ANY,
-	"SCP:SL Development Pane v" PRJ_VERS, wxDefaultPosition, wxSize(650, 485), 
+	"SCP:SL Development Pane v" PRJ_VERS, wxDefaultPosition, wxSize(650, 515), 
 	wxDEFAULT_FRAME_STYLE & ~wxRESIZE_BORDER & ~wxMAXIMIZE_BOX) {
 	// System initialization
 	sysMan = new SystemManager();
@@ -43,9 +43,9 @@ ManagerFrame::ManagerFrame() : wxFrame(nullptr, wxID_ANY,
 	wxBoxSizer* szrRight = new wxBoxSizer(wxVERTICAL);
 	
 	wxStaticBoxSizer* szrPluginControls = new wxStaticBoxSizer(wxVERTICAL, pnlRight, "Plugin Controls");
-	wxButton* btnBuildDLL = new wxButton(pnlRight, wxID_ANY, "Build Plugin");
-	wxButton* btnUpdateDLL = new wxButton(pnlRight, wxID_ANY, "Update Plugin");
-	wxButton* btnPluginsDirOpen = new wxButton(pnlRight, wxID_ANY, "Open Plugins Folder");
+	btnBuildDLL = new wxButton(pnlRight, wxID_ANY, "Build Plugin");
+	btnUpdateDLL = new wxButton(pnlRight, wxID_ANY, "Update Plugin");
+	btnPluginsDirOpen = new wxButton(pnlRight, wxID_ANY, "Open Plugins Folder");
 
 	wxBoxSizer* szrPluginsDir = MakeBrowseControl(pnlRight, txtPluginsDir, &ManagerFrame::OnSetPluginsDir, "Plugins Folder:", TXT_PLUGINS_PLACEHOLDER);
 	
@@ -59,15 +59,15 @@ ManagerFrame::ManagerFrame() : wxFrame(nullptr, wxID_ANY,
 	wxBoxSizer* szrServerDir = MakeBrowseControl(pnlRight, txtServerDir, &ManagerFrame::OnSetServerDir, "Server Folder:", TXT_SRV_PLACEHOLDER);
 	wxBoxSizer* szrServerExePath = MakeBrowseControl(pnlRight, txtServerExePath, &ManagerFrame::OnSetServerExePath, "Server Script:", TXT_EXE_PLACEHOLDER);
 
-	wxButton* btnServerDirOpen = new wxButton(pnlRight, wxID_ANY, "Open Server Folder");
+	btnServerDirOpen = new wxButton(pnlRight, wxID_ANY, "Open Server Folder");
 	
 	wxBoxSizer* szrServerButtons = new wxBoxSizer(wxHORIZONTAL);
-	wxButton* btnStart = new wxButton(pnlRight, wxID_ANY, "Start");
-	wxButton* btnStop = new wxButton(pnlRight, wxID_ANY, "Stop");
-	szrServerButtons->Add(btnStart, 1, wxEXPAND);
-	szrServerButtons->Add(btnStop, 1, wxEXPAND);
+	btnServerStart = new wxButton(pnlRight, wxID_ANY, "Start");
+	btnServerStop = new wxButton(pnlRight, wxID_ANY, "Stop");
+	szrServerButtons->Add(btnServerStart, 1, wxEXPAND);
+	szrServerButtons->Add(btnServerStop, 1, wxEXPAND);
 
-	wxButton* btnRestart = new wxButton(pnlRight, wxID_ANY, "Restart");
+	btnServerRestart = new wxButton(pnlRight, wxID_ANY, "Restart");
 
 	szrPluginControls->Add(btnBuildDLL, 0, wxALL | wxEXPAND, 5);
 	szrPluginControls->Add(btnUpdateDLL, 0, wxALL | wxEXPAND, 5);
@@ -84,7 +84,7 @@ ManagerFrame::ManagerFrame() : wxFrame(nullptr, wxID_ANY,
 	szrServerControls->Add(szrServerExePath, 0, wxALL | wxEXPAND, 5);
 	szrServerControls->Add(btnServerDirOpen, 0, wxALL | wxEXPAND, 5);
 	szrServerControls->Add(szrServerButtons, 0, wxALL | wxEXPAND, 5);
-	szrServerControls->Add(btnRestart, 0, wxALL | wxEXPAND, 5);
+	szrServerControls->Add(btnServerRestart, 0, wxALL | wxEXPAND, 5);
 
 	szrRight->Add(szrServerControls, 0, wxALL | wxEXPAND, 5);
 
@@ -103,15 +103,21 @@ ManagerFrame::ManagerFrame() : wxFrame(nullptr, wxID_ANY,
 	btnPluginsDirOpen->Bind(wxEVT_BUTTON, &ManagerFrame::OnOpenPluginsDir, this);
 	btnProjDirOpen->Bind(wxEVT_BUTTON, &ManagerFrame::OnOpenProjDir, this);
 
-	btnStart->Bind(wxEVT_BUTTON, &ManagerFrame::OnStartServer, this);
-	btnStop->Bind(wxEVT_BUTTON, &ManagerFrame::OnStopServer, this);
-	btnRestart->Bind(wxEVT_BUTTON, &ManagerFrame::OnRestartServer, this);
+	btnServerStart->Bind(wxEVT_BUTTON, &ManagerFrame::OnStartServer, this);
+	btnServerStop->Bind(wxEVT_BUTTON, &ManagerFrame::OnStopServer, this);
+	btnServerRestart->Bind(wxEVT_BUTTON, &ManagerFrame::OnRestartServer, this);
 	btnOpenProj->Bind(wxEVT_BUTTON, &ManagerFrame::OnOpenProject, this);
 	btnBuildDLL->Bind(wxEVT_BUTTON, &ManagerFrame::OnBuildDLL, this);
 	btnUpdateDLL->Bind(wxEVT_BUTTON, &ManagerFrame::OnUpdateDLL, this);
 
 	// Load last config
 	LoadConfig();
+
+	// Set state of server controls
+	if (serverDir == TXT_SRV_PLACEHOLDER)
+		btnServerStart->Disable();
+	btnServerStop->Disable();
+	btnServerRestart->Disable();
 }
 
 ManagerFrame::~ManagerFrame() {
@@ -281,25 +287,25 @@ void ManagerFrame::OnOpenProjDir(wxCommandEvent& ev) {
 }
 
 void ManagerFrame::OnStartServer(wxCommandEvent& ev) {
-	wxMessageBox("Not yet implemented");
-	return;
-
 	if (sysMan->IsSrvRunning()) {
 		wxMessageBox("Server is already running");
 		return;
 	}
 
 	if (serverExePath.IsEmpty() || serverExePath == TXT_EXE_PLACEHOLDER) {
+		ToggleServerControls(nullptr);
 		wxMessageBox("Server script is not yet set");
 		return;
 	}
 
 	if (!wxFileExists(serverExePath)) {
+		ToggleServerControls(nullptr);
 		wxMessageBox("Server script does not exist");
 		return;
 	}
 
 	lblServerStatus->SetLabel(STATUS_SRV_START);
+	ToggleServerControls(&ev, false);
 
 	if (!sysMan->Start(serverExePath)) {
 		lblServerStatus->SetLabel(STATUS_ERR);
@@ -307,18 +313,19 @@ void ManagerFrame::OnStartServer(wxCommandEvent& ev) {
 	} else {
 		lblServerStatus->SetLabel(STATUS_SRV_RUN);
 	}
+
+	ToggleServerControls(&ev);
 }
 
 void ManagerFrame::OnStopServer(wxCommandEvent& ev) {
-	wxMessageBox("Not yet implemented");
-	return;
-
 	if (!sysMan->IsSrvRunning()) {
 		wxMessageBox("Server is not running");
+		ToggleServerControls(nullptr);
 		return;
 	}
 
 	lblServerStatus->SetLabel(STATUS_SRV_STOP);
+	ToggleServerControls(&ev, false);
 
 	if (!sysMan->Stop()) {
 		lblServerStatus->SetLabel(STATUS_ERR);
@@ -326,18 +333,22 @@ void ManagerFrame::OnStopServer(wxCommandEvent& ev) {
 	} else {
 		lblServerStatus->SetLabel(STATUS_SRV_OFF);
 	}
+	
+	ToggleServerControls(&ev);
 }
 
 void ManagerFrame::OnRestartServer(wxCommandEvent& ev) {
-	wxMessageBox("Not yet implemented");
-	return;
+	//wxMessageBox("Not yet implemented");
+	//return;
 
 	if (!sysMan->IsSrvRunning()) {
 		wxMessageBox("Server is not running");
+		ToggleServerControls(nullptr);
 		return;
 	}
 
 	lblServerStatus->SetLabel(STATUS_SRV_RESTART);
+	ToggleServerControls(&ev, false);
 
 	if (!sysMan->Restart()) {
 		lblServerStatus->SetLabel(STATUS_ERR);
@@ -345,6 +356,8 @@ void ManagerFrame::OnRestartServer(wxCommandEvent& ev) {
 	} else {
 		lblServerStatus->SetLabel(STATUS_SRV_RUN);
 	}
+
+	ToggleServerControls(&ev);
 }
 
 void ManagerFrame::OnOpenProject(wxCommandEvent& ev) {
@@ -484,6 +497,23 @@ void ManagerFrame::SaveConfig() {
 
 	fo.close();
 }
+
+void ManagerFrame::ToggleServerControls(wxCommandEvent* sender, bool senderState) {
+	if (!senderState || !sender) {
+		btnServerStart->Enable(sender == nullptr);
+		btnServerStop->Enable(false);
+		btnServerRestart->Enable(false);
+		return;
+	}
+
+	wxObject* clicked = sender->GetEventObject();
+	bool isStartingOrRestarting = (clicked == btnServerStart || clicked == btnServerRestart);
+
+	btnServerStart->Enable(!isStartingOrRestarting);
+	btnServerStop->Enable(isStartingOrRestarting);
+	btnServerRestart->Enable(isStartingOrRestarting);
+}
+
 
 wxStandardID ManagerFrame::GetDir(std::string title, wxString& dir, wxTextCtrl*& ctrl) {
 	wxDirDialog dialog(this, title);

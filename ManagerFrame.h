@@ -35,6 +35,15 @@ private:
 	wxStaticText* lblServerStatus;
 	wxStaticText* lblBuildStatus;
 
+	// Button controls
+	wxButton* btnBuildDLL;
+	wxButton* btnUpdateDLL;
+	wxButton* btnPluginsDirOpen;
+	wxButton* btnServerDirOpen; 
+	wxButton* btnServerStart;
+	wxButton* btnServerStop;
+	wxButton* btnServerRestart;
+
 	// Element string values
 	wxString selectedPlugin;
 	wxString serverDir;
@@ -75,6 +84,7 @@ private:
 	void SaveConfig();
 
 	// Extras
+	void ToggleServerControls(wxCommandEvent* sender, bool senderState = true);
 	wxStandardID GetDir(std::string title, wxString& dir, wxTextCtrl*& ctrl);
 	wxStandardID GetFile(std::string title, wxString& dir, wxTextCtrl*& ctrl);
 	wxString GetListItem(size_t index);

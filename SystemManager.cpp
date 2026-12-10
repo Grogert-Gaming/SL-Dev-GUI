@@ -13,27 +13,25 @@ bool SystemManager::Start(const wxString& serverExePath) {
 	// Stored for restarts
 	lastServerExePath = serverExePath;
 
-	wxString cmd;
+	wxFileName fn(serverExePath);
+	wxExecuteEnv env;
+	env.cwd = fn.GetPath();
 
-#ifdef _WIN32 // Windows systems
-	if (serverExePath.EndsWith(".bat") || serverExePath.EndsWith(".cmd"))
-		cmd = "\"" + serverExePath + "\"";
-	else
-		cmd = "\"" + serverExePath + "\"";
-	srvPID = wxExecute(cmd, wxEXEC_ASYNC | wxEXEC_SHOW_CONSOLE | wxEXEC_MAKE_GROUP_LEADER, srvProcess);
-#else // Linux/Mac systems
-	// Use x-terminal-emulator (Debian/Ubuntu standard) or fallback to xterm
-	cmd = "x-terminal-emulator -e \"" + serverExePath + "\"";
-	srvPID = wxExecute(cmd, wxEXEC_ASYNC | wxEXEC_MAKE_GROUP_LEADER, srvProcess);
+#ifdef __WXMSW__
+	wxString cmd = wxString::Format("cmd.exe /c \"%s\"", serverExePath);
+#else
+	wxString cmd = wxString::Format("/bin/sh \"%s\"", serverExePath);
 #endif
 
-	// Start the server
 	srvProcess = new wxProcess();
 
-	// Start the server
-	srvProcess = new wxProcess();
+	srvProcess->Bind(wxEVT_END_PROCESS, [this](wxProcessEvent& event) {
+		delete srvProcess;
+		srvProcess = nullptr;
+		srvPID = 0;
+	});
 
-	srvPID = wxExecute(cmd, wxEXEC_ASYNC, srvProcess);
+	srvPID = wxExecute(cmd, wxEXEC_ASYNC | wxEXEC_MAKE_GROUP_LEADER, srvProcess, &env);
 
 	if (srvPID == 0) {
 		delete srvProcess;
@@ -47,25 +45,18 @@ bool SystemManager::Start(const wxString& serverExePath) {
 bool SystemManager::Stop() {
 	if (!srvProcess) return false;
 
-	// Send SIGTERM rather than SIGKILL to protect the server
-	wxKillError killErr = wxProcess::Kill(srvPID, wxSIGTERM, wxKILL_CHILDREN);
-	// Allow for cleanup
-	wxMilliSleep(1000);
-
-	// Process didn't die
-	if (killErr != wxKILL_OK && killErr != wxKILL_NO_PROCESS) return false;
-
-	delete srvProcess;
-	srvProcess = nullptr;
-	srvPID = 0;
+	// SIGKILL used as SIGTERM won't close the process (at least on windows)
+	wxKillError killErr = wxProcess::Kill(srvPID, wxSIGKILL, wxKILL_CHILDREN);
 
 	return true;
 }
 
 bool SystemManager::Restart() {
-	if (!srvProcess) return false;
-
 	if (!Stop()) return false;
+
+	// Await server to stop fully
+	wxMilliSleep(250);
+	wxYield();
 
 	return Start(lastServerExePath);
 }
